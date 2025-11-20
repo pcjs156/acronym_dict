@@ -1,0 +1,24 @@
+<tr id="token-row-{{ token.id }}" data-token-id="{{ token.id }}">
+    <td class="token-acronym-cell">
+        <input type="text" name="acronym" class="token-edit" value="{{ token.acronym }}">
+    </td>
+    <td class="token-original-cell">
+        <input type="text" name="original" class="token-edit" value="{{ token.original or "" }}">
+    </td>
+    <td class="token-meaning-cell">
+        <input type="text" name="meaning" class="token-edit" value="{{ token.meaning }}">
+    </td>
+    <td class="token-actions-cell">
+        <button type="button"
+                hx-put="/api/tokens/{{ token.id }}"
+                hx-target="#search-results"
+                hx-swap="innerHTML"
+                hx-include="closest tr .token-edit, #search-form"
+                class="token-save-btn">저장</button>
+        <button type="button"
+                hx-get="/api/tokens/{{ token.id }}/row"
+                hx-target="closest tr"
+                hx-swap="outerHTML">취소</button>
+    </td>
+</tr>
+

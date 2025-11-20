@@ -1,0 +1,15 @@
+{% if message %}
+<div class="success-message" style="color: green;">
+    {{ message }}
+</div>
+<script>
+    // 폼 초기화
+    document.querySelector('#register-section form').reset();
+    document.querySelector('#register-acronym').focus();
+</script>
+{% elif error %}
+<div class="error-message" style="color: red;">
+    {{ error }}
+</div>
+{% endif %}
+

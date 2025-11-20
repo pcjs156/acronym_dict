@@ -1,0 +1,31 @@
+{% if error %}
+<tr>
+    <td colspan="4" style="color: red; padding: 10px; background-color: #ffe6e6;">
+        {{ error }}
+    </td>
+</tr>
+{% elif token %}
+<tr id="token-row-{{ token.id }}" data-token-id="{{ token.id }}">
+    <td class="token-acronym-cell">
+        <span class="token-display">{{ token.acronym }}</span>
+    </td>
+    <td class="token-original-cell">
+        <span class="token-display">{{ token.original or "" }}</span>
+    </td>
+    <td class="token-meaning-cell">
+        <span class="token-display">{{ token.meaning }}</span>
+    </td>
+    <td class="token-actions-cell">
+        <button type="button" 
+                hx-get="/api/tokens/{{ token.id }}/edit-form"
+                hx-target="closest tr"
+                hx-swap="outerHTML">수정</button>
+        <button type="button"
+                hx-delete="/api/tokens/{{ token.id }}"
+                hx-confirm="정말 삭제하시겠습니까?"
+                hx-target="closest tr"
+                hx-swap="outerHTML">삭제</button>
+    </td>
+</tr>
+{% endif %}
+

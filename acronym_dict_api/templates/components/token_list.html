@@ -1,0 +1,46 @@
+{% if tokens|length == 0 %}
+    <p>토큰이 없습니다.</p>
+{% else %}
+    <table border="1">
+        <thead>
+            <tr>
+                <th>약어</th>
+                <th>원문</th>
+                <th>해석</th>
+                <th>작업</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for token in tokens %}
+            <tr id="token-row-{{ token.id }}" data-token-id="{{ token.id }}" data-callback-update="{{ on_update }}" data-callback-delete="{{ on_delete }}">
+                <td class="token-acronym-cell">
+                    <span class="token-display">{{ token.acronym }}</span>
+                    <input type="text" class="token-edit" style="display: none;" value="{{ token.acronym }}">
+                </td>
+                <td class="token-original-cell">
+                    <span class="token-display">{{ token.original or '' }}</span>
+                    <input type="text" class="token-edit" style="display: none;" value="{{ token.original or '' }}">
+                </td>
+                <td class="token-meaning-cell">
+                    <span class="token-display">{{ token.meaning }}</span>
+                    <input type="text" class="token-edit" style="display: none;" value="{{ token.meaning }}">
+                </td>
+                <td class="token-actions-cell">
+                    <button type="button" 
+                            hx-get="/api/tokens/{{ token.id }}/edit-form"
+                            hx-target="closest tr"
+                            hx-swap="outerHTML">수정</button>
+                    <button type="button"
+                            hx-delete="/api/tokens/{{ token.id }}"
+                            hx-confirm="정말 삭제하시겠습니까?"
+                            hx-target="#search-results"
+                            hx-swap="innerHTML"
+                            hx-include="#search-form"
+                            class="token-delete-btn">삭제</button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endif %}
+

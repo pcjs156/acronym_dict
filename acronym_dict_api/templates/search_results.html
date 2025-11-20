@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>약어 검색 결과 - 약어 사전</title>
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    <script>
+        // 필드 사용 체크박스 이벤트
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.field-use').forEach(function(checkbox) {
+                checkbox.addEventListener('change', function() {
+                    const fieldId = this.id.replace('-use', '');
+                    const termInput = document.getElementById(fieldId + '-term');
+                    const matchRadios = document.querySelectorAll('input[name="' + fieldId + '_match"]');
+                    
+                    if (this.checked) {
+                        termInput.disabled = false;
+                        matchRadios.forEach(function(radio) {
+                            radio.disabled = false;
+                        });
+                    } else {
+                        termInput.disabled = true;
+                        termInput.value = '';
+                        matchRadios.forEach(function(radio) {
+                            radio.disabled = true;
+                        });
+                    }
+                });
+            });
+            
+            // 다시 검색 버튼
+            const resetBtn = document.getElementById('reset-search');
+            if (resetBtn) {
+                resetBtn.addEventListener('click', function() {
+                    document.querySelectorAll('.field-use').forEach(function(checkbox) {
+                        checkbox.checked = false;
+                        checkbox.dispatchEvent(new Event('change'));
+                    });
+                    window.location.href = '/search';
+                });
+            }
+            
+            // 검색 결과 화면에서 저장/삭제 후 검색 조건을 포함하도록 설정
+            // HTMX 요청 전에 검색 폼의 값을 자동으로 포함
+            document.body.addEventListener('htmx:configRequest', function(event) {
+                // 검색 결과 화면인지 확인
+                const searchForm = document.getElementById('search-form');
+                const searchResults = document.getElementById('search-results');
+                
+                if (searchForm && searchResults && 
+                    (event.detail.target === searchResults || 
+                     event.detail.target.id === 'search-results' ||
+                     event.detail.elt.classList.contains('token-save-btn') || 
+                     event.detail.elt.classList.contains('token-delete-btn'))) {
+                    // 검색 폼의 모든 필드를 요청에 포함
+                    const formData = new FormData(searchForm);
+                    for (const [key, value] of formData.entries()) {
+                        if (!event.detail.parameters[key]) {
+                            event.detail.parameters[key] = value;
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+</head>
+<body>
+    <h1>약어 사전 - 검색 결과</h1>
+    <p><a href="/">메인으로 돌아가기</a></p>
+    
+    <!-- 약어 검색 UI -->
+    <section id="search-section">
+        <h2>약어 검색</h2>
+        <form id="search-form" action="/search" method="GET">
+            <div>
+                <label>
+                    <input type="checkbox" id="acronym-use" class="field-use" name="acronym_use" value="true" {% if search_params.acronym_use %}checked{% endif %}>
+                    약어:
+                </label>
+                <input type="text" id="acronym-term" class="field-term" name="acronym_term" value="{{ search_params.acronym_term }}" {% if not search_params.acronym_use %}disabled{% endif %}>
+                <label>
+                    <input type="radio" name="acronym_match" value="exact" class="field-match" {% if search_params.acronym_match == 'exact' %}checked{% endif %} {% if not search_params.acronym_use %}disabled{% endif %}> 일치
+                </label>
+                <label>
+                    <input type="radio" name="acronym_match" value="partial" class="field-match" {% if search_params.acronym_match != 'exact' %}checked{% endif %} {% if not search_params.acronym_use %}disabled{% endif %}> 포함
+                </label>
+            </div>
+            <div>
+                <label>
+                    <input type="checkbox" id="original-use" class="field-use" name="original_use" value="true" {% if search_params.original_use %}checked{% endif %}>
+                    원문:
+                </label>
+                <input type="text" id="original-term" class="field-term" name="original_term" value="{{ search_params.original_term }}" {% if not search_params.original_use %}disabled{% endif %}>
+                <label>
+                    <input type="radio" name="original_match" value="exact" class="field-match" {% if search_params.original_match == 'exact' %}checked{% endif %} {% if not search_params.original_use %}disabled{% endif %}> 일치
+                </label>
+                <label>
+                    <input type="radio" name="original_match" value="partial" class="field-match" {% if search_params.original_match != 'exact' %}checked{% endif %} {% if not search_params.original_use %}disabled{% endif %}> 포함
+                </label>
+            </div>
+            <div>
+                <label>
+                    <input type="checkbox" id="meaning-use" class="field-use" name="meaning_use" value="true" {% if search_params.meaning_use %}checked{% endif %}>
+                    해석:
+                </label>
+                <input type="text" id="meaning-term" class="field-term" name="meaning_term" value="{{ search_params.meaning_term }}" {% if not search_params.meaning_use %}disabled{% endif %}>
+                <label>
+                    <input type="radio" name="meaning_match" value="exact" class="field-match" {% if search_params.meaning_match == 'exact' %}checked{% endif %} {% if not search_params.meaning_use %}disabled{% endif %}> 일치
+                </label>
+                <label>
+                    <input type="radio" name="meaning_match" value="partial" class="field-match" {% if search_params.meaning_match != 'exact' %}checked{% endif %} {% if not search_params.meaning_use %}disabled{% endif %}> 포함
+                </label>
+            </div>
+            <div>
+                <button type="submit">검색</button>
+                <button type="button" id="reset-search">다시 검색</button>
+            </div>
+        </form>
+    </section>
+    
+    <hr>
+    
+    <!-- 검색 결과 -->
+    <section id="search-results-section">
+        <h2>검색 결과</h2>
+        <div id="search-results">
+            {% include 'components/token_list.html' with context %}
+        </div>
+    </section>
+</body>
+</html>
+

@@ -1,0 +1,83 @@
+{% if error %}
+<div class="error-message" style="color: red; padding: 10px; margin-bottom: 10px; border: 1px solid red; background-color: #ffe6e6;">
+    {{ error }}
+</div>
+{% endif %}
+
+{% if combinations and combinations|length > 0 %}
+    {% set show_original = show_original if show_original is defined else true %}
+    {% set show_meaning = show_meaning if show_meaning is defined else true %}
+    
+    {# 적용 체크박스 상태 확인 #}
+    {% set enabled_token_ids = enabled_token_ids if enabled_token_ids is defined else [] %}
+    {% if enabled_token_ids is string %}
+        {% set enabled_token_ids = enabled_token_ids.split(',') if enabled_token_ids else [] %}
+    {% endif %}
+    {% if enabled_token_ids is not iterable %}
+        {% set enabled_token_ids = [] %}
+    {% endif %}
+    
+    {# 필터링된 조합 생성 #}
+    {% set filtered_combinations = [] %}
+    {% for combination in combinations %}
+        {% set include_comb = true %}
+        {% for token in combination %}
+            {% if token and token.id %}
+                {% if token.id|string not in enabled_token_ids %}
+                    {% set include_comb = false %}
+                {% endif %}
+            {% endif %}
+        {% endfor %}
+        {% if include_comb %}
+            {% set _ = filtered_combinations.append(combination) %}
+        {% endif %}
+    {% endfor %}
+    
+    {% if filtered_combinations|length > 0 %}
+        <p><strong>가능한 조합 ({{ filtered_combinations|length }}개):</strong></p>
+        <table border="1">
+            <thead>
+                <tr>
+                    <th>번호</th>
+                    <th>조합</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for combination in filtered_combinations %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td>
+                        {% set parts = [] %}
+                        {% for token in combination %}
+                            {% if token and token.acronym %}
+                                {% set part = "" %}
+                                {% if show_original and show_meaning %}
+                                    {% set orig = "(" + (token.original or "") + ")" if token.original else "()" %}
+                                    {% set part = orig + token.meaning %}
+                                {% elif show_original %}
+                                    {% set part = token.original or "" %}
+                                {% elif show_meaning %}
+                                    {% set part = token.meaning %}
+                                {% endif %}
+                                {% if part %}
+                                    {% set _ = parts.append(part) %}
+                                {% endif %}
+                            {% endif %}
+                        {% endfor %}
+                        {% if parts|length > 0 %}
+                            {{ parts|join(" - ") }}
+                        {% else %}
+                            (등록되지 않은 약어)
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>가능한 해석 조합이 없습니다.</p>
+    {% endif %}
+{% else %}
+    <p>가능한 해석 조합이 없습니다.</p>
+{% endif %}
+

@@ -1,0 +1,44 @@
+<tr id="token-row-{{ token.id }}" 
+    data-token-id="{{ token.id }}" 
+    data-acronym="{{ token.acronym.lower() }}">
+    <td>
+        <input type="checkbox" 
+               class="token-apply-checkbox" 
+               name="token-apply-checkbox-{{ token.id }}"
+               data-token-id="{{ token.id }}" 
+               checked
+               hx-post="/api/update-combinations"
+               hx-trigger="change"
+               hx-target="#combinations-display"
+               hx-swap="innerHTML"
+               hx-include="#show-original, #show-meaning, #parsed-tokens-table .token-apply-checkbox"
+               hx-vals='{"word": "{{ word }}", "token-id-{{ token.id }}": "{{ token.id }}"}'>
+    </td>
+    <td class="token-acronym-cell">
+        <span class="token-display">{{ token.acronym }}</span>
+    </td>
+    <td class="token-original-cell">
+        <span class="token-display">{{ token.original or "" }}</span>
+    </td>
+    <td class="token-meaning-cell">
+        <span class="token-display">{{ token.meaning }}</span>
+    </td>
+    <td class="token-actions-cell">
+        <button type="button" 
+                hx-get="/api/tokens/{{ token.id }}/edit-form?word={{ word }}"
+                hx-target="closest tr"
+                hx-swap="outerHTML">수정</button>
+        <button type="button"
+                hx-delete="/api/tokens/{{ token.id }}"
+                hx-confirm="정말 삭제하시겠습니까?"
+                hx-target="#parse-results"
+                hx-swap="innerHTML"
+                hx-vals='{"word": "{{ word }}"}'>삭제</button>
+    </td>
+</tr>
+{% if error %}
+<script>
+    alert("{{ error }}");
+</script>
+{% endif %}
+

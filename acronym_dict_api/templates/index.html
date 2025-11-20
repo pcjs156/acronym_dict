@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>약어 사전</title>
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    <script src="https://unpkg.com/htmx.org/dist/ext/json-enc.js"></script>
+    <script>
+        // 필드 사용 체크박스 이벤트
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.field-use').forEach(function(checkbox) {
+                checkbox.addEventListener('change', function() {
+                    const fieldId = this.id.replace('-use', '');
+                    const termInput = document.getElementById(fieldId + '-term');
+                    const matchRadios = document.querySelectorAll('input[name="' + fieldId + '_match"]');
+                    
+                    if (this.checked) {
+                        termInput.disabled = false;
+                        matchRadios.forEach(function(radio) {
+                            radio.disabled = false;
+                        });
+                    } else {
+                        termInput.disabled = true;
+                        termInput.value = '';
+                        matchRadios.forEach(function(radio) {
+                            radio.disabled = true;
+                        });
+                    }
+                });
+            });
+            
+            // 다시 검색 버튼
+            const resetBtn = document.getElementById('reset-search');
+            if (resetBtn) {
+                resetBtn.addEventListener('click', function() {
+                    document.querySelectorAll('.field-use').forEach(function(checkbox) {
+                        checkbox.checked = false;
+                        checkbox.dispatchEvent(new Event('change'));
+                    });
+                    document.getElementById('search-form').reset();
+                });
+            }
+        });
+    </script>
+</head>
+<body>
+    <h1>약어 사전</h1>
+    
+    <!-- 약어 검색 UI -->
+    <section id="search-section">
+        <h2>약어 검색</h2>
+        <form id="search-form" action="/search" method="GET">
+            <div>
+                <label>
+                    <input type="checkbox" id="acronym-use" class="field-use" name="acronym_use" value="true">
+                    약어:
+                </label>
+                <input type="text" id="acronym-term" class="field-term" name="acronym_term" disabled>
+                <label>
+                    <input type="radio" name="acronym_match" value="exact" class="field-match" disabled> 일치
+                </label>
+                <label>
+                    <input type="radio" name="acronym_match" value="partial" class="field-match" checked disabled> 포함
+                </label>
+            </div>
+            <div>
+                <label>
+                    <input type="checkbox" id="original-use" class="field-use" name="original_use" value="true">
+                    원문:
+                </label>
+                <input type="text" id="original-term" class="field-term" name="original_term" disabled>
+                <label>
+                    <input type="radio" name="original_match" value="exact" class="field-match" disabled> 일치
+                </label>
+                <label>
+                    <input type="radio" name="original_match" value="partial" class="field-match" checked disabled> 포함
+                </label>
+            </div>
+            <div>
+                <label>
+                    <input type="checkbox" id="meaning-use" class="field-use" name="meaning_use" value="true">
+                    해석:
+                </label>
+                <input type="text" id="meaning-term" class="field-term" name="meaning_term" disabled>
+                <label>
+                    <input type="radio" name="meaning_match" value="exact" class="field-match" disabled> 일치
+                </label>
+                <label>
+                    <input type="radio" name="meaning_match" value="partial" class="field-match" checked disabled> 포함
+                </label>
+            </div>
+            <div>
+                <button type="submit">검색</button>
+                <button type="button" id="reset-search">다시 검색</button>
+            </div>
+        </form>
+    </section>
+    
+    <hr>
+    
+    <!-- 토큰 등록 UI -->
+    <section id="register-section">
+        <h2>토큰 등록</h2>
+        <form hx-post="/api/tokens"
+              hx-target="#register-message"
+              hx-swap="innerHTML">
+            <div>
+                <label for="register-acronym">약어:</label>
+                <input type="text" name="acronym" id="register-acronym" required>
+            </div>
+            <div>
+                <label for="register-original">원문:</label>
+                <input type="text" name="original" id="register-original">
+            </div>
+            <div>
+                <label for="register-meaning">해석:</label>
+                <input type="text" name="meaning" id="register-meaning" required>
+            </div>
+            <button type="submit">등록</button>
+        </form>
+        <div id="register-message"></div>
+    </section>
+    
+    <hr>
+    
+    <!-- 복합어 해설 UI -->
+    <section id="parse-section">
+        <h2>복합어 해설</h2>
+        <form hx-post="/api/parse" 
+              hx-target="#parse-results"
+              hx-swap="innerHTML">
+            <div>
+                <input type="text" name="word" placeholder="단어 입력 (snake_case, camelCase, PascalCase)" required>
+                <button type="submit">검색</button>
+            </div>
+        </form>
+        <div id="parse-results"></div>
+    </section>
+</body>
+</html>

@@ -1,0 +1,189 @@
+<h3>검색 결과</h3>
+<p><strong>인식된 Case 타입:</strong> {{ case_type }}</p>
+<p><strong>파싱된 토큰:</strong> {{ tokens|join(", ") }}</p>
+
+{% if token_map %}
+<h4>파싱된 토큰 목록</h4>
+<table border="1" id="parsed-tokens-table">
+    <thead>
+        <tr>
+            <th style="width: 50px;">적용</th>
+            <th>약어</th>
+            <th>원문</th>
+            <th>해석</th>
+            <th>작업</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for token in tokens %}
+            {% set token_lower = token.lower() %}
+            {% if token_lower in token_map %}
+                {% for token_obj in token_map[token_lower] %}
+                <tr id="token-row-{{ token_obj.id }}" 
+                    data-token-id="{{ token_obj.id }}" 
+                    data-acronym="{{ token_lower }}">
+                    <td>
+                        <input type="checkbox" 
+                               class="token-apply-checkbox" 
+                               name="token-apply-checkbox-{{ token_obj.id }}"
+                               data-token-id="{{ token_obj.id }}" 
+                               checked
+                               hx-post="/api/update-combinations"
+                               hx-trigger="change"
+                               hx-target="#combinations-display"
+                               hx-swap="innerHTML"
+                               hx-include="#show-original, #show-meaning, #parsed-tokens-table .token-apply-checkbox"
+                               hx-vals='{"word": "{{ word }}", "token-id-{{ token_obj.id }}": "{{ token_obj.id }}"}'>
+                    </td>
+                    <td class="token-acronym-cell">
+                        <span class="token-display">{{ token_obj.acronym }}</span>
+                    </td>
+                    <td class="token-original-cell">
+                        <span class="token-display">{{ token_obj.original or "" }}</span>
+                    </td>
+                    <td class="token-meaning-cell">
+                        <span class="token-display">{{ token_obj.meaning }}</span>
+                    </td>
+                    <td class="token-actions-cell">
+                        <button type="button" class="token-edit-btn" 
+                                hx-get="/api/tokens/{{ token_obj.id }}/edit-form?word={{ word }}"
+                                hx-target="closest tr"
+                                hx-swap="outerHTML">수정</button>
+                        <button type="button" class="token-delete-btn"
+                                hx-delete="/api/tokens/{{ token_obj.id }}"
+                                hx-confirm="정말 삭제하시겠습니까?"
+                                hx-target="closest tr"
+                                hx-swap="outerHTML"
+                                hx-vals='{"word": "{{ word }}"}'>삭제</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            {% endif %}
+        {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+
+<div>
+    <label>
+        <input type="checkbox" name="show-original" id="show-original" checked
+               hx-post="/api/update-combinations"
+               hx-trigger="change"
+               hx-target="#combinations-display"
+               hx-swap="innerHTML"
+               hx-include="#parsed-tokens-table .token-apply-checkbox, #show-meaning"
+               hx-vals='{"word": "{{ word }}"}'>
+        원문 표시
+    </label>
+    <label>
+        <input type="checkbox" name="show-meaning" id="show-meaning" checked
+               hx-post="/api/update-combinations"
+               hx-trigger="change"
+               hx-target="#combinations-display"
+               hx-swap="innerHTML"
+               hx-include="#parsed-tokens-table .token-apply-checkbox, #show-original"
+               hx-vals='{"word": "{{ word }}"}'>
+        해석 표시
+    </label>
+</div>
+
+<div id="combinations-display">
+    {% if enabled_token_ids is not defined %}
+        {% set enabled_token_ids = [] %}
+        {% for token in tokens %}
+            {% set token_lower = token.lower() %}
+            {% if token_lower in token_map %}
+                {% for token_obj in token_map[token_lower] %}
+                    {% set _ = enabled_token_ids.append(token_obj.id|string) %}
+                {% endfor %}
+            {% endif %}
+        {% endfor %}
+    {% endif %}
+    {% include 'partials/combinations_table.html' %}
+</div>
+
+{% if unregistered_tokens and unregistered_tokens|length > 0 %}
+<h4>등록되지 않은 약어 일괄 등록</h4>
+<div id="unregistered-tokens-section">
+    <table border="1" style="width: 100%; margin-bottom: 10px;">
+        <thead>
+            <tr>
+                <th style="width: 30px;">선택</th>
+                <th>약어</th>
+                <th>원문</th>
+                <th>해석</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for token in unregistered_tokens %}
+            <tr id="unreg-token-{{ loop.index0 }}">
+                <td>
+                    <input type="checkbox" 
+                           class="unreg-token-checkbox" 
+                           data-token="{{ token }}"
+                           onchange="toggleUnregFields(this)">
+                </td>
+                <td>
+                    <input type="text" 
+                           name="unreg-token-acronym-{{ loop.index0 }}"
+                           class="unreg-token-acronym" 
+                           value="{{ token }}" 
+                           disabled 
+                           readonly 
+                           style="width: 100%;">
+                </td>
+                <td>
+                    <input type="text" 
+                           name="unreg-token-original-{{ loop.index0 }}"
+                           class="unreg-token-original" 
+                           disabled 
+                           style="width: 100%;">
+                </td>
+                <td>
+                    <input type="text" 
+                           name="unreg-token-meaning-{{ loop.index0 }}"
+                           class="unreg-token-meaning" 
+                           disabled 
+                           style="width: 100%;">
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <button type="button" 
+            id="batch-register-btn" 
+            disabled
+            hx-post="/api/tokens/batch-register"
+            hx-target="#parse-results"
+            hx-swap="innerHTML"
+            hx-include="#unregistered-tokens-section input"
+            hx-vals='{"word": "{{ word }}"}'>
+        일괄 등록
+    </button>
+    <script>
+        function toggleUnregFields(checkbox) {
+            const row = checkbox.closest('tr');
+            const originalInput = row.querySelector('.unreg-token-original');
+            const meaningInput = row.querySelector('.unreg-token-meaning');
+            const isChecked = checkbox.checked;
+            
+            originalInput.disabled = !isChecked;
+            meaningInput.disabled = !isChecked;
+            
+            // 일괄 등록 버튼 활성화/비활성화
+            const hasChecked = document.querySelectorAll('.unreg-token-checkbox:checked').length > 0;
+            document.getElementById('batch-register-btn').disabled = !hasChecked;
+        }
+        
+        // 초기 상태 확인
+        document.addEventListener('DOMContentLoaded', function() {
+            const hasChecked = document.querySelectorAll('.unreg-token-checkbox:checked').length > 0;
+            const btn = document.getElementById('batch-register-btn');
+            if (btn) {
+                btn.disabled = !hasChecked;
+            }
+        });
+    </script>
+</div>
+{% endif %}
+
