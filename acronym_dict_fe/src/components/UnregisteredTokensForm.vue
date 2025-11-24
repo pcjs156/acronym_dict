@@ -22,7 +22,7 @@
           <el-input
             v-model="formData[row.index].original"
             :disabled="!selectedTokens[row.index]"
-            placeholder="원문 입력"
+            placeholder="원문 입력(생략 시 약어와 동일)"
           />
         </template>
       </el-table-column>
@@ -111,7 +111,7 @@ async function handleBatchRegister() {
 
   props.unregisteredTokens.forEach((token, index) => {
     if (selectedTokens.value[index]) {
-      const original = formData.value[index].original?.trim() || null;
+      const original = formData.value[index].original?.trim() || token;
       const meaning = formData.value[index].meaning?.trim();
 
       if (token && meaning) {

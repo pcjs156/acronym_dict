@@ -24,7 +24,7 @@
       <el-form-item label="원문">
         <el-input
           v-model="formData.original"
-          placeholder="원문 입력"
+          placeholder="원문 입력(생략 시 약어와 동일)"
           style="width: 300px"
         />
       </el-form-item>
@@ -196,9 +196,10 @@ async function handleRegister() {
   floatingControl.close();
 
   try {
+    const original = formData.value.original?.trim() || formData.value.acronym.trim();
     const response = await tokenApi.create(
       formData.value.acronym,
-      formData.value.original || null,
+      original,
       formData.value.meaning
     );
     ElMessage.success(response.data.message);
